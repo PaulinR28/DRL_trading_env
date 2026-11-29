@@ -1,0 +1,23 @@
+[project]
+name = "rl-trading"
+version = "0.1.0"
+description = "DRL agent (DQN family) trading BTC/USDT hourly on gym-trading-env"
+readme = "README.md"
+authors = [
+    { name = "Paulin Randon", email = "paulin.randon@gmail.com" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "certifi==2025.10.5",
+    "gym-trading-env==0.3.5",
+    "gymnasium==1.2.1",
+    "matplotlib==3.10.7",
+    "numpy==2.2.6",
+    "pandas==2.3.3",
+    "pyecharts==2.0.9",
+    "torch>=2.15.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.25,<0.12.0"]
+build-backend = "uv_build"

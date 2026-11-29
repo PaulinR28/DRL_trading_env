@@ -1,0 +1,16 @@
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Course material (not part of the deliverable)
+RL_TDs/
+RL_Lectures/
+
+# Generated artefacts (data cache, training runs, renderer logs)
+data/
+runs/
+eval/render_logs/
