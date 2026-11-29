@@ -15,12 +15,13 @@ def run_one(config, seed):
     import torch
 
     from rl_trading.agents.dqn import DoubleDQNAgent, DQNAgent
+    from rl_trading.agents.ppo import PPOAgent
     from rl_trading.data import load_splits
     from rl_trading.env import make_env
-    from rl_trading.train import set_seed, train_agent
+    from rl_trading.train import set_seed, train_agent, train_ppo
 
     torch.set_num_threads(1)  # seeds run in parallel processes
-    agents = {"DQNAgent": DQNAgent, "DoubleDQNAgent": DoubleDQNAgent}
+    agents = {"DQNAgent": DQNAgent, "DoubleDQNAgent": DoubleDQNAgent, "PPOAgent": PPOAgent}
 
     run_dir = RUNS_DIR / config["name"] / f"seed_{seed}"
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -33,8 +34,9 @@ def run_one(config, seed):
     env_val = make_env(splits["val"], **env_kwargs)
     env_train.action_space.seed(seed)
 
-    _, log = train_agent(agents[config["agent"]], env_train, env_val,
-                         episodes=config["episodes"], run_dir=run_dir, **config["agent_kwargs"])
+    train_fn = train_ppo if config["agent"] == "PPOAgent" else train_agent
+    _, log = train_fn(agents[config["agent"]], env_train, env_val, episodes=config["episodes"],
+                      run_dir=run_dir, **config.get("train_kwargs", {}), **config["agent_kwargs"])
     return seed, log["val_portfolio_return"].max(), log["val_portfolio_return"].iloc[-1]
 
 
