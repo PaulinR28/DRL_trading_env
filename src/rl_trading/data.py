@@ -1,0 +1,120 @@
+"""Download, validate and cache Binance BTC/USDT 1h candles, build features, split data.
+
+Download/validation/feature logic is taken from the instruction notebook unchanged;
+only the train/val split is added.
+"""
+
+import json
+import ssl
+import time
+from urllib.parse import urlencode
+from urllib.request import urlopen
+
+import certifi
+import numpy as np
+import pandas as pd
+
+from rl_trading.config import (
+    DATA_DIR, DOWNLOAD_START, EVAL_END, EVAL_START, TRAIN_START, VAL_START,
+)
+
+DATA_PATH = DATA_DIR / f"binance-BTCUSDT-1h-{DOWNLOAD_START:%Y%m%d}-{EVAL_END:%Y%m%d}.pkl"
+
+
+def validate_hourly(frame, start, end, label, verbose=True):
+    expected = pd.date_range(start, end, freq="h", inclusive="left")
+    missing = expected.difference(frame.index)
+    unexpected = frame.index.difference(expected)
+    if (frame.empty or frame.index.has_duplicates or not frame.index.is_monotonic_increasing
+            or len(missing) or len(unexpected)):
+        raise ValueError(f"{label}: incomplete/invalid hourly data; "
+                         f"missing={len(missing)}, unexpected={len(unexpected)}, "
+                         f"first missing={missing[:5].tolist()}")
+    values = frame[["open", "high", "low", "close", "volume"]]
+    if not np.isfinite(values.to_numpy()).all():
+        raise ValueError(f"{label}: non-finite OHLCV values")
+    if ((values[["open", "high", "low", "close"]] <= 0).any().any()
+            or (values["volume"] < 0).any()
+            or (values["high"] < values[["open", "low", "close"]].max(axis=1)).any()
+            or (values["low"] > values[["open", "high", "close"]].min(axis=1)).any()):
+        raise ValueError(f"{label}: invalid OHLCV values")
+    if verbose:
+        print(f"{label}: {len(frame):,} candles, {frame.index.min()} to {frame.index.max()}; no missing hours")
+
+
+def _download_klines(start, end):
+    """Paginate the public Binance kline endpoint (no API key)."""
+    rows = []
+    cursor = int(start.timestamp() * 1000)
+    end_ms = int(end.timestamp() * 1000)
+    while cursor < end_ms:
+        query = urlencode(dict(symbol="BTCUSDT", interval="1h", startTime=cursor,
+                               endTime=end_ms - 1, limit=1000))
+        with urlopen("https://data-api.binance.vision/api/v3/klines?" + query, timeout=30,
+                     context=ssl.create_default_context(cafile=certifi.where())) as response:
+            batch = json.load(response)
+        if not isinstance(batch, list) or not batch:
+            raise RuntimeError(f"Binance returned no usable data at {cursor}: {batch}")
+        next_cursor = int(batch[-1][0]) + 3_600_000
+        if next_cursor <= cursor:
+            raise RuntimeError("Binance pagination did not advance")
+        rows.extend(batch)
+        cursor = next_cursor
+        time.sleep(0.1)
+    df = pd.DataFrame([row[1:6] for row in rows],
+                      columns=["open", "high", "low", "close", "volume"], dtype=float,
+                      index=pd.to_datetime([row[0] for row in rows], unit="ms", utc=True))
+    df.index.name = "date_open"
+    df["date_close"] = pd.to_datetime([row[6] for row in rows], unit="ms", utc=True)
+    return df
+
+
+def load_raw(verbose=True):
+    """Raw OHLCV from cache, downloading it on first call."""
+    if DATA_PATH.exists():
+        df = pd.read_pickle(DATA_PATH)
+    else:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        df = _download_klines(DOWNLOAD_START, EVAL_END)
+    validate_hourly(df, DOWNLOAD_START, EVAL_END, "Downloaded data", verbose)
+    df.to_pickle(DATA_PATH)
+    return df
+
+
+def add_features(df):
+    """Causal features: all rolling windows use only present/past candles.
+
+    Env convention: every column whose name contains "feature" is part of the observation.
+    """
+    df = df.copy()
+    df["feature_close"] = df["close"].pct_change()
+    df["feature_open"] = df["open"] / df["close"]
+    df["feature_high"] = df["high"] / df["close"]
+    df["feature_low"] = df["low"] / df["close"]
+    df["feature_volume"] = df["volume"] / df["volume"].rolling(7 * 24).max()
+    return df.replace([np.inf, -np.inf], np.nan).dropna()
+
+
+def load_splits(verbose=True):
+    """Return {"train", "val", "train_full", "eval"} DataFrames with features.
+
+    train      : TRAIN_START -> VAL_START   (fit the agent)
+    val        : VAL_START   -> EVAL_START  (compare experiments, select the model)
+    train_full : TRAIN_START -> EVAL_START  (optional final retraining = train + val)
+    eval       : EVAL_START  -> EVAL_END    (submission only, opened once)
+    """
+    df = add_features(load_raw(verbose))
+    bounds = {
+        "train": (TRAIN_START, VAL_START),
+        "val": (VAL_START, EVAL_START),
+        "train_full": (TRAIN_START, EVAL_START),
+        "eval": (EVAL_START, EVAL_END),
+    }
+    splits = {}
+    for name, (start, end) in bounds.items():
+        part = df.loc[(df.index >= start) & (df.index < end)].copy()
+        validate_hourly(part, start, end, name, verbose)
+        splits[name] = part
+    assert splits["train"].index.max() < splits["val"].index.min(), "Train/val overlap"
+    assert splits["train_full"].index.max() < splits["eval"].index.min(), "Train/eval overlap"
+    return splits
