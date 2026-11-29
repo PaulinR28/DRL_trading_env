@@ -1,0 +1,10 @@
+{
+  "name": "e3_gamma09",
+  "agent": "DQNAgent",
+  "episodes": 100,
+  "env": {"positions": [-1, 0, 0.5, 1, 2]},
+  "agent_kwargs": {
+    "lr": 0.0001, "gamma": 0.9, "epsilon": 1.0, "epsilon_decay": 0.95, "epsilon_min": 0.01,
+    "batch_size": 64, "target_update_freq": 250, "replay_buffer_size": 50000, "hidden_size": 64
+  }
+}

@@ -17,7 +17,7 @@ from rl_trading.agents.dqn import DoubleDQNAgent, DQNAgent
 from rl_trading.agents.ppo import PPOAgent
 from rl_trading.baselines import BuyAndHoldAgent, FlatAgent
 from rl_trading.config import RUNS_DIR
-from rl_trading.data import load_splits
+from rl_trading.data import prepare_splits
 from rl_trading.env import make_env
 from rl_trading.evaluate import evaluate_agent, rollout, summarize_results, summarize_rollout
 from rl_trading.plotting import plot_equity_curves, plot_learning_curves, plot_position_usage
@@ -46,7 +46,7 @@ def main():
 
     env_kwargs = configs[0].get("env", {})
     positions = env_kwargs.get("positions")
-    val = load_splits(verbose=False)["val"]
+    val = prepare_splits(configs[0].get("features"))["val"]
     env_val = make_env(val, **env_kwargs)
 
     baseline_summary = json.loads((RUNS_DIR / "baselines" / "val" / "summary.json").read_text())

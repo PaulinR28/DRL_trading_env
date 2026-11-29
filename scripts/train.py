@@ -16,7 +16,7 @@ def run_one(config, seed):
 
     from rl_trading.agents.dqn import DoubleDQNAgent, DQNAgent
     from rl_trading.agents.ppo import PPOAgent
-    from rl_trading.data import load_splits
+    from rl_trading.data import prepare_splits
     from rl_trading.env import make_env
     from rl_trading.train import set_seed, train_agent, train_ppo
 
@@ -28,7 +28,7 @@ def run_one(config, seed):
     (run_dir / "config.json").write_text(json.dumps({**config, "seed": seed}, indent=2))
 
     set_seed(seed)
-    splits = load_splits(verbose=False)
+    splits = prepare_splits(config.get("features"))
     env_kwargs = config.get("env", {})
     env_train = make_env(splits["train"], **env_kwargs)
     env_val = make_env(splits["val"], **env_kwargs)

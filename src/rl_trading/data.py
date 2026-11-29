@@ -118,3 +118,25 @@ def load_splits(verbose=True):
     assert splits["train"].index.max() < splits["val"].index.min(), "Train/val overlap"
     assert splits["train_full"].index.max() < splits["eval"].index.min(), "Train/eval overlap"
     return splits
+
+
+def prepare_splits(feature_cfg=None, verbose=False):
+    """load_splits() + the feature options of an experiment config.
+
+    feature_cfg keys (all optional):
+      drop      : list of feature columns to remove (e.g. the redundant "feature_open")
+      normalize : z-score every feature column, with mean/std fitted on `fit_on` ONLY
+      fit_on    : "train" for experiments, "train_full" for the final model (never "val"/"eval")
+    """
+    splits = load_splits(verbose)
+    cfg = feature_cfg or {}
+    drop = cfg.get("drop", [])
+    splits = {k: v.drop(columns=drop) for k, v in splits.items()}
+    if cfg.get("normalize"):
+        fit_on = cfg.get("fit_on", "train")
+        assert fit_on in ("train", "train_full"), "normalisation stats must come from training data only"
+        cols = [c for c in splits[fit_on].columns if "feature" in c]
+        mean, std = splits[fit_on][cols].mean(), splits[fit_on][cols].std()
+        for part in splits.values():
+            part[cols] = (part[cols] - mean) / std
+    return splits

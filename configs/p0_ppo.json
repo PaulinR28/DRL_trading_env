@@ -1,0 +1,27 @@
+{
+  "name": "p0_ppo",
+  "agent": "PPOAgent",
+  "episodes": 100,
+  "env": {
+    "positions": [
+      -1,
+      0,
+      0.5,
+      1,
+      2
+    ]
+  },
+  "train_kwargs": {
+    "update_freq": 2048
+  },
+  "agent_kwargs": {
+    "lr": 0.0003,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "entropy_beta": 0.01,
+    "clip_epsilon": 0.2,
+    "ppo_epochs": 10,
+    "batch_size": 64,
+    "hidden_size": 128
+  }
+}
