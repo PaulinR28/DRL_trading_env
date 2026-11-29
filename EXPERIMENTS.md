@@ -55,3 +55,34 @@ Lecture :
 - **R2d** : la normalisation fait aussi sur-apprendre PPO (moins fort que DQN). → Le sur-apprentissage vient des **données** (1 an, un seul régime), pas de l'algorithme.
 - Bilan : la famille DQN plafonne autour de −3.5 % ; **PPO (P0) reste le meilleur et le seul au-dessus de Flat**.
 - Incident : 12 processus en parallèle (4 configs) ont saturé les 8 Go de RAM (227 s/épisode). Configs relancées une par une.
+
+## Tour 3 (J5) · plage d'entraînement étendue (2022-01-01 → 2026-06-17, sous-épisodes de 7 296 pas)
+
+| run | réf. | **val last-10 (principal)** | model_last (10 ép.) | trades/ép. | part short / levier (val) | train (médiane) |
+|---|---|---|---|---|---|---|
+| R3a PPO + données étendues | P0 (+1.24 %) | **−8.27 % ± 0.96 %** | −18.30 % ± 7.87 % | 351 | 0.09 / 0.38 (P0 : 0.45 / 0.04) | −32 % |
+| R3b R3a + normalisation | R3a | **−8.84 % ± 6.23 %** | −5.47 % ± 15.34 % | 949 | 0.16 / 0.13 | −1 % (R2d : +207 %) |
+| R3c DDQN + turnover + données étendues | R2b (−3.46 %) | **−1.54 % ± 2.75 %** | −7.39 % ± 6.63 % | 152 | 0.21 / 0.15 | +11 % |
+
+Lecture :
+- **R3a** : PPO perd son biais short (45 % → 9 % du temps) et prend du levier (4 % → 38 %) → sur une val baissière, il perd. Le +1.24 % de P0 venait en partie de l'**accord entre son biais (appris sur un train baissier) et le régime de la val**.
+- **R3b** : plus de sur-apprentissage avec la normalisation (train −1 % contre +207 % en R2d) → **confirme que le sur-apprentissage venait du manque de données**. Mais sans gain sur la val.
+- **R3c** : meilleur DQN (+1.9 pt vs R2b, dans le bruit), moitié moins de trades.
+
+## Vérifications de robustesse (sans entraînement, sans la période d'éval) — `scripts/robustness.py`
+**Fenêtres passées hors échantillon** (2022-2024, jamais vues par les modèles entraînés sur 1 an), rendement en % :
+
+| modèle | val | 2022-05/06 crash | 2022-11/12 creux | 2023-06/07 range | 2024-02/03 hausse | 2024-10/11 hausse |
+|---|---|---|---|---|---|---|
+| P0 PPO, ensemble 3 seeds | +5.2 | −4.6 | −10.8 | −5.7 | −24.0 | −14.1 |
+| R2b DDQN, ensemble 3 seeds | −8.3 | +47.9 | −18.3 | −14.9 | −46.4 | −4.4 |
+| E1 DDQN, ensemble 3 seeds | −7.4 | −62.2 | −57.8 | +10.6 | +104.1 | +82.5 |
+| Buy & Hold | −4.3 | −47.1 | −19.1 | +8.0 | +67.8 | +51.7 |
+
+→ Les agents entraînés sur 1 an font des **paris directionnels dépendants du régime**, pas un trading compétent : P0 perd dans toutes les fenêtres haussières, E1 et R2b se comportent comme du levier long ou short selon la seed.
+
+**Ensemble de seeds (moyenne des Q ou des probas, puis argmax) sur la val** :
+- **R3c ensemble : +13.72 % ± 0.33 % (10 épisodes)**, alors que ses seeds seules font −11.1 / +1.9 / −13.2 %. Flat 99.3 % du temps, 16 trades, max drawdown −0.16 %.
+- Comportement inspecté pas à pas : l'ensemble reste flat et passe **en levier ×2 pendant une heure juste après une forte chute horaire** (ex. 2026-06-25 13:00, −4.8 %, puis rebond de +2.0 % → +4.0 % pour le portefeuille). C'est une stratégie de **retour à la moyenne après un krach horaire**. Pas de look-ahead : la décision utilise le close observé et s'exécute à ce close.
+- Signal vérifié sur le train (2022-2026) : après une baisse horaire < −3 % (n = 67), l'heure suivante vaut en moyenne **+0.144 %** (60 % de hausses), contre +0.002 % sans condition. Sur la val, seulement 1 à 3 événements → **le +13.7 % repose sur une poignée de trades** et doit être lu comme fragile.
+- Pourquoi l'ensemble fait mieux que ses membres : les seeds seules ont des Q quasi égaux et basculent sans arrêt. En moyenne, ces bascules s'annulent, sauf là où toutes les seeds s'accordent (après les chutes).
