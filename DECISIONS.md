@@ -72,3 +72,24 @@ Les résultats chiffrés des expériences sont dans [EXPERIMENTS.md](EXPERIMENTS
 - 3 seeds par config (0, 1, 2), un processus par seed, CPU (petit MLP : le transfert vers MPS coûterait plus qu'il ne rapporte).
 - Validation greedy après chaque épisode ; sauvegarde de `model_best.pth` (meilleur score sur la val) et `model_last.pth`.
 - ⚠️ La val est très bruitée d'un épisode à l'autre (+7.7 % puis −14.1 % sur le test de timing) : le « meilleur checkpoint » est lui-même exposé au biais de sélection, à interpréter avec prudence.
+
+---
+
+## Analyse & optimisation
+
+### D13 · Critère de comparaison : moyenne de la val sur les 10 derniers épisodes (2026-11-29)
+- **Choix** : métrique principale = rendement greedy sur la val, moyenné sur les 10 derniers épisodes d'entraînement puis sur les 3 seeds. On rapporte aussi `model_last` (10 épisodes `evaluate_agent`). `model_best` n'est plus mis en avant.
+- **Preuve** : baseline DQN → `model_best` +21.1 % contre `model_last` −3.95 % et val-last-10 −9.3 %. La val par épisode a un écart-type d'environ 14.6 % : le maximum de 100 tirages bruités tombe vers moyenne + 2.5σ ≈ +27 %, ce qui correspond aux +35 / +17 / +15 % observés. `model_best` est donc essentiellement du bruit sélectionné.
+- **Écarté** : sélectionner le checkpoint de meilleur score sur la val (biais de sélection, même raisonnement que pour le test).
+
+### D14 · Premier lot d'expériences J5 : E1 DDQN, E2 normalisation, E3 γ = 0.9, P0 PPO (Choix 3, 2026-11-29)
+Chaque expérience modifie **une seule variable** par rapport à la baseline DQN (B1). Les gagnants seront combinés ensuite.
+
+| Exp. | Changement | Symptôme ciblé (diagnostic B1) |
+|---|---|---|
+| E1 | `DoubleDQNAgent` | Q moyen de +0.04 à +0.15 alors que l'ordre de grandeur réaliste est ≈ −0.007 → surestimation due au `max` |
+| E2 | z-score (moyenne et écart-type ajustés sur le train seul) + retrait de `feature_open` | écart entre actions ≈ 0.0002 ; signal noyé à la 3e décimale ; feature redondante (corr −1) |
+| E3 | γ = 0.99 → 0.9 (horizon 100 h → 10 h) | les actions n'agissent pas sur le marché ; une échelle de Q plus petite limite l'accumulation de la surestimation |
+| P0 | PPO, hyperparamètres du TD6 (lr 3e-4, clip 0.2, GAE λ 0.95, entropy 0.01, 10 epochs, rollout 2048, hidden 128), 100 épisodes | second algorithme (*policy-based*), imposé |
+
+- **Reportés si le temps le permet** : reward ×100, features enrichies (multi-horizons, volatilité, heure), positions restreintes, mises à jour plus douces (lr plus faible, Huber, soft target).
