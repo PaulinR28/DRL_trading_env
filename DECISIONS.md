@@ -109,3 +109,9 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
 | R2c | DQN normalisé + pénalité λ = 0.0005 (vs E2) | la pénalité régularise : mémoriser le train exige de trader heure par heure |
 | R2d | PPO + normalisation (vs P0) | PPO (stochastique, clippé) exploite les features normalisées sans sur-apprendre |
 - **λ = 0.0005** = 5× les frais réels (0.0001 par unité de position échangée) : dissuade les allers-retours sans interdire de trader. La pénalité ne s'applique qu'à la reward d'**entraînement** ; la val et l'éval gardent la reward par défaut.
+
+### D17 · Conclusions du tour 2 (2026-11-30)
+- **Rejetés** : DDQN + γ = 0.9 (pas d'additivité) ; pénalité de turnover comme régularisation du modèle normalisé (sur-apprentissage aggravé) ; normalisation pour PPO (sur-apprentissage).
+- **Retenu avec réserve** : pénalité de turnover sur DDQN (R2b), qui stabilise le checkpoint final sans améliorer le critère.
+- **Diagnostic consolidé** : normaliser rend le signal exploitable, mais avec 1 an de données et un seul régime (baissier), les deux algorithmes mémorisent le bruit du train. Le facteur limitant est la **quantité et la diversité des données**, d'où la proposition d'étendre la plage d'entraînement.
+- **Contrainte de calcul** : machine à 8 Go de RAM, donc une seule config (3 seeds) à la fois.

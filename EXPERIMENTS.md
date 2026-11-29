@@ -38,3 +38,20 @@ Lecture :
 - **E3 γ = 0.9** : Q à la bonne échelle, gain faible (+3 pts, dans le bruit).
 - **P0 PPO** : seul agent au-dessus de Flat, avec peu de trades et peu de frais ; politiques stables d'un épisode à l'autre. Écart encore dans le bruit (± 2.35).
 - Constante des variantes DQN : la part des frais dans les pertes de val est importante (8 à 18 % pour E1, E2, E3).
+
+## Tour 2 (J5) · combinaisons et régularisation — même critère, 3 seeds, configs exécutées une par une
+
+| run | réf. | **val last-10 (principal)** | model_last (10 ép.) | model_best (biaisé) | trades/ép. | train (médiane) |
+|---|---|---|---|---|---|---|
+| R2a DDQN + γ = 0.9 | E1 (−3.84 %) | **−6.64 % ± 2.89 %** | −0.83 % ± 8.60 % | +14.88 % | 378 | — |
+| R2b DDQN + turnover λ = 5e-4 | E1 (−3.84 %) | **−3.46 % ± 2.26 %** | −0.90 % ± 2.03 % | +22.85 % | 362 | — |
+| R2c DQN norm + turnover λ = 5e-4 | E2 (−12.23 %) | **−18.82 % ± 1.45 %** | −19.08 % ± 2.06 % | +33.74 % | 839 | ≈ +229 900 % |
+| R2d PPO + norm | P0 (+1.24 %) | **−5.89 % ± 2.46 %** | −6.52 % ± 9.17 % | +14.31 % | 747 | ≈ +207 % |
+
+Lecture :
+- **R2a** : pas d'additivité ; DDQN corrige déjà la surestimation, γ = 0.9 n'apporte plus rien. Échec.
+- **R2b** : critère principal inchangé, mais `model_last` beaucoup plus régulier (écart-type entre seeds de 15.5 % → 2.0 %). Trades sur la val non réduits : λ = 5e-4 reste faible devant le bruit de la reward (≈ 2.4e-3 par pas). Effet stabilisant modeste.
+- **R2c** : la pénalité ne régularise pas, le sur-apprentissage est même pire (train +229 900 %). Elle rend la mémorisation plus sélective (trader seulement les heures gagnantes après coup) sans l'empêcher. Échec.
+- **R2d** : la normalisation fait aussi sur-apprendre PPO (moins fort que DQN). → Le sur-apprentissage vient des **données** (1 an, un seul régime), pas de l'algorithme.
+- Bilan : la famille DQN plafonne autour de −3.5 % ; **PPO (P0) reste le meilleur et le seul au-dessus de Flat**.
+- Incident : 12 processus en parallèle (4 configs) ont saturé les 8 Go de RAM (227 s/épisode). Configs relancées une par une.
