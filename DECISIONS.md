@@ -115,3 +115,12 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
 - **Retenu avec réserve** : pénalité de turnover sur DDQN (R2b), qui stabilise le checkpoint final sans améliorer le critère.
 - **Diagnostic consolidé** : normaliser rend le signal exploitable, mais avec 1 an de données et un seul régime (baissier), les deux algorithmes mémorisent le bruit du train. Le facteur limitant est la **quantité et la diversité des données**, d'où la proposition d'étendre la plage d'entraînement.
 - **Contrainte de calcul** : machine à 8 Go de RAM, donc une seule config (3 seeds) à la fois.
+
+### D18 · Tour 3 : étendre la plage d'entraînement (Choix 5, 2026-11-30)
+- **Choix** : train depuis **2022-01-01** (39 072 h au lieu de 7 296 h ; régimes 2022 −65 %, 2023 +156 %, 2024 +120 %, puis la baisse 2025-26). Val et éval strictement inchangées (vérifié).
+- **Budget de calcul identique** : sous-épisodes aléatoires de 7 296 pas (`max_episode_duration`), 100 épisodes, même planning d'epsilon. Seule la plage de données change.
+- **Données** : 1 heure manquante (2023-03-24 13:00, maintenance Binance), remplacée par une bougie plate. Le remplissage est limité aux heures d'entraînement : un trou en val/éval lèverait toujours une erreur.
+- **Écarté** : début 2023-04-01 (pas d'heure à combler, mais sans le régime baissier 2022).
+- **Runs** : R3a PPO + données étendues (vs P0) ; R3b R3a + normalisation (vs R3a) ; R3c DDQN + turnover + données étendues (vs R2b).
+- **Reporté** : DDQN + PER (pronostic négatif motivé), si le temps le permet.
+- **Justification** : le sur-apprentissage (E2, R2c, R2d) et le biais de régime (train −44 %) désignent les données comme facteur limitant. L'extension est autorisée par le sujet (« you can modify the training range ») et se justifie sans regarder le test.
