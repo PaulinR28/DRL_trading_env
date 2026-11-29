@@ -93,3 +93,19 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
 | P0 | PPO, hyperparamètres du TD6 (lr 3e-4, clip 0.2, GAE λ 0.95, entropy 0.01, 10 epochs, rollout 2048, hidden 128), 100 épisodes | second algorithme (*policy-based*), imposé |
 
 - **Reportés si le temps le permet** : reward ×100, features enrichies (multi-horizons, volatilité, heure), positions restreintes, mises à jour plus douces (lr plus faible, Huber, soft target).
+
+### D15 · Conclusions du tour 1 (2026-11-29)
+- **DDQN retenu** pour la suite de la famille DQN : il corrige le symptôme ciblé (Q moyen ÷10, 0.043 → 0.0043) et améliore le critère principal (−9.3 % → −3.8 %).
+- **Normalisation seule rejetée** (E2) : sur-apprentissage massif (rendement train ≈ +102 000 %, val −12 %). Elle reste un levier si elle est accompagnée d'une régularisation (→ R2c). Échec présenté comme tel à l'oral.
+- **γ = 0.9** : effet faible (−6.2 %, dans le bruit), testé en combinaison avec DDQN (→ R2a).
+- **PPO** : meilleur agent du tour 1 (+1.2 %, seul au-dessus de Flat, environ 130 trades/épisode, ≈ 2 % de frais).
+- **Pas de PER pour l'instant** : buffer uniforme du TD3. Le PER (Session 2) priorise les grosses erreurs TD ; ici, elles sont surtout dues aux grands mouvements de prix imprévisibles (le bruit). Il risque donc d'amplifier le bruit plutôt que le signal. Candidat d'expérience pour un tour 3 si le temps le permet.
+
+### D16 · Tour 2 : combinaisons et régularisation (Choix 4, 2026-11-29)
+| Run | Changement (référence) | Hypothèse |
+|---|---|---|
+| R2a | DDQN + γ = 0.9 (vs E1) | les gains de DDQN et de γ = 0.9 s'additionnent |
+| R2b | DDQN + pénalité de turnover λ = 0.0005 (vs E1) | DDQN perd environ 12 % en frais à cause des bascules de politique → la pénalité stabilise la politique |
+| R2c | DQN normalisé + pénalité λ = 0.0005 (vs E2) | la pénalité régularise : mémoriser le train exige de trader heure par heure |
+| R2d | PPO + normalisation (vs P0) | PPO (stochastique, clippé) exploite les features normalisées sans sur-apprendre |
+- **λ = 0.0005** = 5× les frais réels (0.0001 par unité de position échangée) : dissuade les allers-retours sans interdire de trader. La pénalité ne s'applique qu'à la reward d'**entraînement** ; la val et l'éval gardent la reward par défaut.
