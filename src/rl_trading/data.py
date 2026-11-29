@@ -69,18 +69,42 @@ def _download_klines(start, end):
     return df
 
 
-def load_raw(verbose=True):
-    """Raw OHLCV from cache, downloading it on first call."""
-    if DATA_PATH.exists():
-        df = pd.read_pickle(DATA_PATH)
+def _fill_training_gaps(df, start, verbose=True):
+    """Forward-fill missing hours (Binance maintenance) located BEFORE the validation window.
+
+    A missing candle becomes a flat candle (OHLC = previous close, volume 0). Val/eval candles
+    are never filled: a gap there still raises in validate_hourly.
+    """
+    full = pd.date_range(start, EVAL_END, freq="h", inclusive="left")
+    missing = full.difference(df.index)
+    fillable = missing[missing < VAL_START]
+    if len(fillable) == 0:
+        return df
+    df = df.reindex(df.index.union(fillable))
+    prev_close = df["close"].ffill()
+    for col in ["open", "high", "low", "close"]:
+        df.loc[fillable, col] = prev_close.loc[fillable]
+    df.loc[fillable, "volume"] = 0.0
+    df.loc[fillable, "date_close"] = fillable + pd.Timedelta(hours=1) - pd.Timedelta(milliseconds=1)
+    if verbose:
+        print(f"Filled {len(fillable)} missing training hours: {fillable.tolist()}")
+    return df
+
+
+def load_raw(verbose=True, download_start=DOWNLOAD_START):
+    """Raw OHLCV from cache, downloading it on first call (one cache file per start date)."""
+    path = DATA_PATH if download_start == DOWNLOAD_START else \
+        DATA_DIR / f"binance-BTCUSDT-1h-{download_start:%Y%m%d}-{EVAL_END:%Y%m%d}.pkl"
+    if path.exists():
+        df = pd.read_pickle(path)
     else:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
-        df = _download_klines(DOWNLOAD_START, EVAL_END)
-        validate_hourly(df, DOWNLOAD_START, EVAL_END, "Downloaded data", verbose)
+        df = _fill_training_gaps(_download_klines(download_start, EVAL_END), download_start, verbose)
+        validate_hourly(df, download_start, EVAL_END, "Downloaded data", verbose)
         # Write the cache only after a download: parallel training processes read it concurrently
-        df.to_pickle(DATA_PATH)
+        df.to_pickle(path)
         return df
-    validate_hourly(df, DOWNLOAD_START, EVAL_END, "Downloaded data", verbose)
+    validate_hourly(df, download_start, EVAL_END, "Downloaded data", verbose)
     return df
 
 
@@ -98,19 +122,24 @@ def add_features(df):
     return df.replace([np.inf, -np.inf], np.nan).dropna()
 
 
-def load_splits(verbose=True):
+def load_splits(verbose=True, train_start=None):
     """Return {"train", "val", "train_full", "eval"} DataFrames with features.
+
+    train_start: optional earlier start of the training range (default: notebook's TRAIN_START,
+    one year before eval). Val and eval windows never change.
 
     train      : TRAIN_START -> VAL_START   (fit the agent)
     val        : VAL_START   -> EVAL_START  (compare experiments, select the model)
     train_full : TRAIN_START -> EVAL_START  (optional final retraining = train + val)
     eval       : EVAL_START  -> EVAL_END    (submission only, opened once)
     """
-    df = add_features(load_raw(verbose))
+    train_start = TRAIN_START if train_start is None else pd.Timestamp(train_start, tz="UTC")
+    assert train_start <= TRAIN_START, "training range can only be extended backwards"
+    df = add_features(load_raw(verbose, download_start=train_start - pd.Timedelta(days=7)))
     bounds = {
-        "train": (TRAIN_START, VAL_START),
+        "train": (train_start, VAL_START),
         "val": (VAL_START, EVAL_START),
-        "train_full": (TRAIN_START, EVAL_START),
+        "train_full": (train_start, EVAL_START),
         "eval": (EVAL_START, EVAL_END),
     }
     splits = {}
@@ -123,7 +152,7 @@ def load_splits(verbose=True):
     return splits
 
 
-def prepare_splits(feature_cfg=None, verbose=False):
+def prepare_splits(feature_cfg=None, verbose=False, train_start=None):
     """load_splits() + the feature options of an experiment config.
 
     feature_cfg keys (all optional):
@@ -131,7 +160,7 @@ def prepare_splits(feature_cfg=None, verbose=False):
       normalize : z-score every feature column, with mean/std fitted on `fit_on` ONLY
       fit_on    : "train" for experiments, "train_full" for the final model (never "val"/"eval")
     """
-    splits = load_splits(verbose)
+    splits = load_splits(verbose, train_start)
     cfg = feature_cfg or {}
     drop = cfg.get("drop", [])
     splits = {k: v.drop(columns=drop) for k, v in splits.items()}

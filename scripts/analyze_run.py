@@ -46,7 +46,7 @@ def main():
 
     env_kwargs = configs[0].get("env", {})
     positions = env_kwargs.get("positions")
-    val = prepare_splits(configs[0].get("features"))["val"]
+    val = prepare_splits(configs[0].get("features"), train_start=configs[0].get("data", {}).get("train_start"))["val"]
     env_val = make_env(val, **env_kwargs)
 
     baseline_summary = json.loads((RUNS_DIR / "baselines" / "val" / "summary.json").read_text())

@@ -28,7 +28,7 @@ def run_one(config, seed):
     (run_dir / "config.json").write_text(json.dumps({**config, "seed": seed}, indent=2))
 
     set_seed(seed)
-    splits = prepare_splits(config.get("features"))
+    splits = prepare_splits(config.get("features"), train_start=config.get("data", {}).get("train_start"))
     env_kwargs = config.get("env", {})
     # Training-only env options: random sub-episodes (max_episode_duration) and reward shaping.
     # The validation env always keeps full episodes and the default log-return reward.
