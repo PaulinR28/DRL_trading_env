@@ -76,8 +76,11 @@ def load_raw(verbose=True):
     else:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         df = _download_klines(DOWNLOAD_START, EVAL_END)
+        validate_hourly(df, DOWNLOAD_START, EVAL_END, "Downloaded data", verbose)
+        # Write the cache only after a download: parallel training processes read it concurrently
+        df.to_pickle(DATA_PATH)
+        return df
     validate_hourly(df, DOWNLOAD_START, EVAL_END, "Downloaded data", verbose)
-    df.to_pickle(DATA_PATH)
     return df
 
 
