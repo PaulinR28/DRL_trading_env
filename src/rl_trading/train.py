@@ -60,7 +60,7 @@ def train_agent(AgentClass, env_train, env_val, episodes=30, run_dir=None, *args
         agent.decay_epsilon()
 
         best_val = _end_of_episode(agent, env_val, log, run_dir, best_val, episode, episodes, t0,
-                                   total_reward, actions, {
+                                   total_reward, _episode_return(env_train), actions, {
                                        "loss": float(np.mean(losses)) if losses else np.nan,
                                        "q_mean": float(np.mean(q_means)) if q_means else np.nan,
                                        "epsilon": agent.epsilon,
@@ -109,7 +109,7 @@ def train_ppo(AgentClass, env_train, env_val, episodes=30, update_freq=2048, run
 
         mean_stat = lambda k: float(np.mean([u[k] for u in update_stats])) if update_stats else np.nan
         best_val = _end_of_episode(agent, env_val, log, run_dir, best_val, episode, episodes, t0,
-                                   total_reward, actions, {
+                                   total_reward, _episode_return(env_train), actions, {
                                        "actor_loss": mean_stat("actor_loss"),
                                        "critic_loss": mean_stat("critic_loss"),
                                        "entropy": mean_stat("entropy"),
@@ -118,14 +118,20 @@ def train_ppo(AgentClass, env_train, env_val, episodes=30, update_freq=2048, run
     return agent, pd.DataFrame(log)
 
 
+def _episode_return(env):
+    """Real portfolio return of the episode just played (independent of reward shaping)."""
+    hist = env.unwrapped.historical_info
+    return float(hist["portfolio_valuation", -1] / hist["portfolio_valuation", 0] - 1)
+
+
 def _end_of_episode(agent, env_val, log, run_dir, best_val, episode, episodes, t0,
-                    total_reward, actions, algo_stats):
+                    total_reward, train_return, actions, algo_stats):
     """Validate, log one row, save last/best checkpoints, print progress. Returns best_val."""
     val = validate(agent, env_val)
     row = {
         "episode": episode + 1,
         "train_total_reward": total_reward,
-        "train_portfolio_return": float(np.exp(total_reward) - 1),
+        "train_portfolio_return": train_return,
         **algo_stats,
         "val_portfolio_return": val["portfolio_return"],
         "val_n_trades": val["n_trades"],

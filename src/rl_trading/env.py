@@ -10,6 +10,7 @@ Facts checked in gym_trading_env 0.3.5 source (environments.py):
 """
 
 import gymnasium as gym
+import numpy as np
 import gym_trading_env  # noqa: F401  (registers "TradingEnv")
 import pandas as pd
 
@@ -39,3 +40,16 @@ def make_env(df, positions=POSITIONS, verbose=0, **kwargs):
         verbose=verbose,
         **kwargs,
     )
+
+
+def make_reward_function(turnover_penalty=0.0, scale=1.0):
+    """Training reward = scale * (log portfolio return - turnover_penalty * |position change|).
+
+    Only used for the TRAINING env: validation/evaluation keep the default reward, and the
+    submission metrics (portfolio/market return) never depend on the reward function.
+    """
+    def reward_function(history):
+        r = np.log(history["portfolio_valuation", -1] / history["portfolio_valuation", -2])
+        r -= turnover_penalty * abs(history["position", -1] - history["position", -2])
+        return scale * r
+    return reward_function

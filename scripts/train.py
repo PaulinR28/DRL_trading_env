@@ -17,7 +17,7 @@ def run_one(config, seed):
     from rl_trading.agents.dqn import DoubleDQNAgent, DQNAgent
     from rl_trading.agents.ppo import PPOAgent
     from rl_trading.data import prepare_splits
-    from rl_trading.env import make_env
+    from rl_trading.env import make_env, make_reward_function
     from rl_trading.train import set_seed, train_agent, train_ppo
 
     torch.set_num_threads(1)  # seeds run in parallel processes
@@ -30,7 +30,12 @@ def run_one(config, seed):
     set_seed(seed)
     splits = prepare_splits(config.get("features"))
     env_kwargs = config.get("env", {})
-    env_train = make_env(splits["train"], **env_kwargs)
+    # Training-only env options: random sub-episodes (max_episode_duration) and reward shaping.
+    # The validation env always keeps full episodes and the default log-return reward.
+    train_env_kwargs = dict(config.get("train_env", {}))
+    if "reward" in config:
+        train_env_kwargs["reward_function"] = make_reward_function(**config["reward"])
+    env_train = make_env(splits["train"], **env_kwargs, **train_env_kwargs)
     env_val = make_env(splits["val"], **env_kwargs)
     env_train.action_space.seed(seed)
 
