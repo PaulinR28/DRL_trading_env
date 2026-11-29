@@ -21,3 +21,20 @@ Décisions argumentées : voir [DECISIONS.md](DECISIONS.md).
 - **Écart entre actions minuscule** : sur les états de val, Q des 5 actions diffère de ≈ 0.0002 (médiane best − 2nd), pour un niveau de Q ≈ 0.04 → l'argmax est décidé par le bruit d'approximation.
 - **Surestimation** : Q moyen +0.15 → +0.04 alors que l'ordre de grandeur réaliste est ≈ −0.007 (dérive −7e-5/h × horizon 100 h).
 - Politiques finales quasi constantes et différentes selon la seed (0.5 à 94 %, 0.5 à 98 %, −1 à 99 %) → aucun signal dépendant de l'état n'a été appris.
+
+## Tour 1 (J5) · une variable à la fois vs B1 — critère : val, moyenne des 10 derniers épisodes, 3 seeds
+
+| run | seeds × ép. | **val last-10 (principal)** | model_last (10 ép.) | model_best (biaisé) | trades/ép. | frais model_last | Q moyen |
+|---|---|---|---|---|---|---|---|
+| B1 baseline_dqn | 3 × 100 | **−9.30 % ± 4.22 %** | −3.95 % ± 2.69 % | +21.06 % | 354 | ≈ 1.1 % | 0.043 |
+| E1 DDQN | 3 × 100 | **−3.84 % ± 2.31 %** | −19.29 % ± 15.46 % | +14.51 % | 333 | ≈ 12.5 % | 0.0043 |
+| E2 norm + sans feature_open | 3 × 100 | **−12.23 % ± 3.69 %** | −14.92 % ± 16.48 % | +21.03 % | 887 | ≈ 18.2 % | 0.230 |
+| E3 γ = 0.9 | 3 × 100 | **−6.16 % ± 3.16 %** | −6.49 % ± 11.61 % | +28.63 % | 440 | ≈ 8.6 % | 0.0032 |
+| P0 PPO (TD6) | 3 × 100 | **+1.24 % ± 2.35 %** | +3.51 % ± 4.48 % | +11.83 % | 131 | ≈ 1.9 % | — |
+
+Lecture :
+- **E1 DDQN** : symptôme ciblé corrigé (Q moyen ÷10, 0.043 → 0.0043) ; val-last-10 en hausse de 5.5 pts (t de Welch ≈ 2, n = 3 → indice, pas une preuve). Politique toujours instable : seed 2 `model_last` −41 % (turnover 3 418× → ≈ 34 % de frais).
+- **E2 normalisation** : **sur-apprentissage massif**. Rendement train médian ≈ +102 000 % contre val −12 % ; Q monte à 0.23 (il reflète fidèlement les gains *sur le train*). Normaliser rend le signal exploitable… y compris le bruit du train, mémorisé heure par heure (887 trades/épisode). → **Échec instructif** : la normalisation ne se garde pas telle quelle, elle doit être accompagnée d'une régularisation.
+- **E3 γ = 0.9** : Q à la bonne échelle, gain faible (+3 pts, dans le bruit).
+- **P0 PPO** : seul agent au-dessus de Flat, avec peu de trades et peu de frais ; politiques stables d'un épisode à l'autre. Écart encore dans le bruit (± 2.35).
+- Constante des variantes DQN : la part des frais dans les pertes de val est importante (8 à 18 % pour E1, E2, E3).
