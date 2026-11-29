@@ -1,0 +1,59 @@
+"""Train an agent from a JSON config, one process per seed.
+
+Usage: uv run python scripts/train.py --config configs/baseline_dqn.json --seeds 0 1 2
+Outputs: runs/<config name>/seed_<s>/{config.json, train_log.csv, model_best.pth, model_last.pth}
+"""
+
+import argparse
+import json
+from multiprocessing import Pool
+
+from rl_trading.config import RUNS_DIR
+
+
+def run_one(config, seed):
+    import torch
+
+    from rl_trading.agents.dqn import DoubleDQNAgent, DQNAgent
+    from rl_trading.data import load_splits
+    from rl_trading.env import make_env
+    from rl_trading.train import set_seed, train_agent
+
+    torch.set_num_threads(1)  # seeds run in parallel processes
+    agents = {"DQNAgent": DQNAgent, "DoubleDQNAgent": DoubleDQNAgent}
+
+    run_dir = RUNS_DIR / config["name"] / f"seed_{seed}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "config.json").write_text(json.dumps({**config, "seed": seed}, indent=2))
+
+    set_seed(seed)
+    splits = load_splits(verbose=False)
+    env_kwargs = config.get("env", {})
+    env_train = make_env(splits["train"], **env_kwargs)
+    env_val = make_env(splits["val"], **env_kwargs)
+    env_train.action_space.seed(seed)
+
+    _, log = train_agent(agents[config["agent"]], env_train, env_val,
+                         episodes=config["episodes"], run_dir=run_dir, **config["agent_kwargs"])
+    return seed, log["val_portfolio_return"].max(), log["val_portfolio_return"].iloc[-1]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    parser.add_argument("--episodes", type=int, default=None, help="override config (quick tests)")
+    args = parser.parse_args()
+
+    config = json.loads(open(args.config).read())
+    if args.episodes is not None:
+        config["episodes"] = args.episodes
+
+    with Pool(len(args.seeds)) as pool:
+        results = pool.starmap(run_one, [(config, s) for s in args.seeds])
+    for seed, best, last in results:
+        print(f"seed {seed}: best val {best:+.2%} | last val {last:+.2%}")
+
+
+if __name__ == "__main__":
+    main()
