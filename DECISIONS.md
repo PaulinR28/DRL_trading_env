@@ -149,3 +149,8 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
   2. la majorité des seeds (≥ 3 sur 5) n'est **pas** une politique constante (aucune position > 90 % du temps en val).
   Sinon, on soumet D19 tel quel.
 - **Écarté** : basculer sur P0 PPO (dépendance au régime, voir D19) ; choisir une autre règle d'agrégation au vu de la val (ce serait de la sélection sur la val).
+- **Résultat (val)** : ensemble R4 à **+5.30 % ± 0.30 %** contre −2.64 % pour R3c avec le même script (seuil le plus strict retenu), et 4 seeds non constantes sur 5. **La règle est satisfaite, R4 devient l'agent final** : `model_last` des seeds 0 à 4, moyenne des Q.
+- **Réserves documentées** :
+  - les ensembles leave-one-out à 4 seeds vont de −9.4 % à +9.7 % (moyenne −0.7 %, contre −5.7 % pour R3c) ;
+  - l'écart relatif des Q est inchangé (les Q sont multipliés par environ 100, comme la reward).
+  - Gain réel mais fragile, voir EXPERIMENTS.md, tour 4.

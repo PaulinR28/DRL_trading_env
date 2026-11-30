@@ -93,3 +93,30 @@ Lecture :
 - **Diagnostic** : chaque membre est une politique **quasi constante, différente selon la seed** (seed 0 : 2× à 85 % ; seed 1 : 0.5 à 99 % ; seed 2 : 0 à 94 % ; seed 3 : 2× à 100 % ; seed 4 : 1 à 98 %). L'écart des Q entre actions reste minuscule (écart-type de 0.00016 à 0.00035), soit **le symptôme de B1, jamais résolu**. Moyenner des membres presque indifférents produit un comportement qui dépend de la composition de l'ensemble, pas d'une stratégie apprise.
 - Lu à titre de diagnostic seulement (non utilisé pour choisir, pour éviter de multiplier les essais sur la val) : vote majoritaire à 5 → −26.7 % ; moyenne des Q z-scorés à 5 → −1.4 % ; à 3 → +9.5 %. Résultat qui dépend entièrement de la règle d'agrégation → confirme le diagnostic.
 - **Conclusion** : le +13.7 % de l'ensemble à 3 était un **artefact de composition**. La règle fixée a priori (5 seeds) a joué son rôle : elle a empêché de soumettre un résultat sélectionné par chance. Le signal de retour à la moyenne existe dans les données (train : n = 67), mais l'agent ne l'a pas appris de façon fiable.
+
+## Tour 4 · R4 = R3c + reward ×100 (D20), sur la val uniquement
+
+Même script de contrôle pour R3c et R4 : `model_last`, positions initiales tirées avec `set_seed(0)`. Avec ce script, R3c donne −2.64 % (contre −2.84 % au contrôle précédent : seule la séquence aléatoire des positions initiales change). Le seuil retenu est le plus strict des deux, **−2.64 %**.
+
+| | Ensemble 5 seeds (val, 10 éps) | Seeds non constantes (≤ 90 %) | Écart-type des Q entre actions | Comportement de l'ensemble |
+|---|---|---|---|---|
+| R3c (D19) | −2.64 % ± 0.55 % | 2/5 | ≈ 0.0003 | 61 % long, 21 % ×2, 128 trades |
+| **R4** | **+5.30 % ± 0.30 %** (excess +9.56 %) | **4/5** | 0.014 à 0.058 | 82 % flat, 18 % ×2, 16 trades, DD −9.3 % |
+
+Seeds isolées de R4 (1 rollout) : −4.0 %, −8.7 %, +0.9 %, −5.5 %, +6.3 %. Moyenne des 10 derniers épisodes de val : −4.8 %, −6.2 %, +1.2 %, −5.1 %, −12.2 %.
+
+**Règle D20 → R4 adopté** : +5.30 % > −2.64 %, et 4 seeds non constantes sur 5.
+
+**Diagnostic de fragilité : ensembles « leave-one-out » à 4 seeds** (mesure de stabilité, aucun sous-ensemble n'est sélectionné) :
+
+| Seed retirée | 0 | 1 | 2 | 3 | 4 | Moyenne | Étendue |
+|---|---|---|---|---|---|---|---|
+| R3c | −3.2 % | −17.4 % | −11.2 % | +12.1 % | −8.9 % | −5.7 % | 29 pts |
+| R4 | −9.4 % | +1.8 % | −8.6 % | +3.0 % | +9.7 % | −0.7 % | 19 pts |
+
+Lecture :
+- R4 améliore le niveau et réduit la dispersion, mais **la dépendance à la composition reste forte**.
+- L'écart-type des Q est multiplié par environ 100, exactement comme la reward. **L'écart relatif entre actions n'a donc pas changé.** Le mécanisme espéré (« l'écart grandit devant le bruit ») n'est pas démontré.
+- Le seul effet observable est que les politiques sont moins constantes. Sa cause n'est pas isolée : ce peut être l'interaction avec la dynamique d'Adam ou un simple effet de variance.
+
+À dire à l'oral : la règle a été appliquée telle qu'elle avait été écrite, et la limite principale du projet est la variance entre seeds.
