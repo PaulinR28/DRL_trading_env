@@ -124,3 +124,18 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
 - **Runs** : R3a PPO + données étendues (vs P0) ; R3b R3a + normalisation (vs R3a) ; R3c DDQN + turnover + données étendues (vs R2b).
 - **Reporté** : DDQN + PER (pronostic négatif motivé), si le temps le permet.
 - **Justification** : le sur-apprentissage (E2, R2c, R2d) et le biais de régime (train −44 %) désignent les données comme facteur limitant. L'extension est autorisée par le sujet (« you can modify the training range ») et se justifie sans regarder le test.
+
+### D19 · Agent final : ensemble de 5 seeds DDQN + turnover + données 2022+ (Choix 6, 2026-11-30)
+- **Choix** : config R3c (`DoubleDQNAgent`, hyperparamètres TD3 adaptés, pénalité de turnover λ = 5e-4 sur la reward d'entraînement, train 2022-01-01 → 2026-06-17 en sous-épisodes de 7 296 pas), **`model_last` des seeds 0 à 4, agrégées par moyenne des Q-values puis argmax** (`EnsembleAgent`).
+- **Preuves (val uniquement)** :
+  - ensemble 3 seeds : +13.72 % ± 0.33 % (10 épisodes) contre −4.27 % pour Buy&Hold et ≈ 0 % pour Flat ;
+  - comportement interprétable : flat 99 % du temps, levier ×2 pendant 1 h après une chute horaire forte (retour à la moyenne) ;
+  - signal présent sur le train (67 chutes < −3 % : +0.144 % l'heure suivante, 60 % de hausses) ;
+  - risque faible (drawdown −0.2 %), sans pari sur un régime de marché.
+- **Écartés** :
+  - P0 PPO : son +1.24 % s'explique par l'accord entre son biais short et une val baissière ; il perd dans toutes les fenêtres haussières passées.
+  - Seeds isolées : instables (−11 % à +2 %).
+- **Pas de ré-entraînement sur train + val** : +4 % de données seulement, au prix de la seule vérification du comportement final.
+- **5 seeds au lieu de 3** : décidé *a priori* (plus de membres → vote moins variable), pas sélectionné en comparant les scores de val. Les seeds 3 et 4 sont entraînées avec la même config.
+- **Limite assumée** : le gain de val repose sur 1 à 3 événements de chute forte → estimation fragile, à dire à l'oral.
+- **Transparence** : ce choix ne s'appuie pas sur la connaissance accidentelle du régime de l'éval (D04). Un agent flat 99 % du temps ne peut pas profiter d'une tendance du marché.
