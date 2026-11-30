@@ -139,3 +139,13 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
 - **5 seeds au lieu de 3** : décidé *a priori* (plus de membres → vote moins variable), pas sélectionné en comparant les scores de val. Les seeds 3 et 4 sont entraînées avec la même config.
 - **Limite assumée** : le gain de val repose sur 1 à 3 événements de chute forte → estimation fragile, à dire à l'oral.
 - **Transparence** : ce choix ne s'appuie pas sur la connaissance accidentelle du régime de l'éval (D04). Un agent flat 99 % du temps ne peut pas profiter d'une tendance du marché.
+
+### D20 · Tour 4 : reward ×100, ciblant la cause racine (Choix 6 bis, 2026-11-30)
+- **Déclencheur** : le contrôle de D19 à 5 seeds donne −2.84 % ± 0.57 % sur la val (contre +13.72 % à 3 seeds). Ses membres sont des politiques quasi constantes, toutes différentes, et l'écart-type des Q entre actions vaut 0.00016 à 0.00035. Le +13.7 % était un **artefact de composition**. Le symptôme de B1 (Q quasi indifférents → l'argmax est décidé par le bruit) n'a jamais été traité.
+- **Choix** : R4 = config R3c avec `reward.scale = 100`, une seule variable modifiée. La pénalité de turnover est multipliée elle aussi : son poids relatif est inchangé. Le `lr` n'est pas modifié, car Adam normalise l'amplitude des gradients. Il s'agit du levier E4, proposé dès le tour 1 et jamais testé.
+- **Mécanisme attendu** : les écarts réels entre actions deviennent grands devant l'erreur d'approximation du réseau, donc l'argmax reflète le signal plutôt que le bruit.
+- **Règle d'adoption fixée AVANT les résultats** : ensemble de 5 seeds (`model_last`, moyenne des Q). R4 est adopté **si et seulement si** :
+  1. son score de val sur 10 épisodes est strictement meilleur que −2.84 % ;
+  2. la majorité des seeds (≥ 3 sur 5) n'est **pas** une politique constante (aucune position > 90 % du temps en val).
+  Sinon, on soumet D19 tel quel.
+- **Écarté** : basculer sur P0 PPO (dépendance au régime, voir D19) ; choisir une autre règle d'agrégation au vu de la val (ce serait de la sélection sur la val).
