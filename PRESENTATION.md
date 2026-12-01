@@ -91,7 +91,7 @@ Total ≈ 6 min 50, soit 3 min de marge.
 ### 9 · Conclusions, limites, suite
 - **Ce qu'on a appris** : écarts de Q minuscules ↔ drift 70× plus petit que le bruit ; la donnée compte plus que l'algorithme ; la méthode (val + règles a priori).
 - **Limites** : variance entre seeds ; val utilisée environ 15 fois, donc optimiste ; éval de 744 h.
-- **Suite** : features plus riches, plus de seeds, validation glissante (*walk-forward*).
+- **Suite** : plus de seeds, validation glissante (*walk-forward*), régulariser (dropout, réseau plus petit) avant d'enrichir l'état.
 - **Cause racine** : le signal horaire est quasi aléatoire ; plus d'information augmente le sur-apprentissage, pas la performance.
 
 ## Ce qu'il faudra mettre à jour après le J6
