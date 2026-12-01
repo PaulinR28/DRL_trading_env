@@ -1,6 +1,6 @@
 # Plan de l'oral : 9 slides, script de 7 min (10 min max)
 
-Deck (9 slides) : https://claude.ai/artifact/ANPQoX7M5paMTRXTxj5eju (privé). Slides 7 et 8 = squelettes, champs `[__]` à remplir.
+Deck (9 slides) : https://claude.ai/artifact/ANPQoX7M5paMTRXTxj5eju (privé). Slide 7 remplie (R5) ; slide 8 = squelette, champs `[__]` à remplir au J6.
 
 **Fil rouge** : *« Avec un signal très bruité, le vrai défi n'est pas de trouver un bon score, c'est de distinguer un vrai gain du hasard. »*
 
@@ -14,7 +14,7 @@ Attendus du sujet : **A1** choix de l'algo · **A2** résultats initiaux · **A3
 | 4 | Résultats initiaux → idées d'optimisation | A2 + A3 | 1:10 | non |
 | 5 | Expériences, tours 1 à 3 | A4 | 0:55 | non |
 | 6 | Ensemble et rigueur (+13.7 → −2.8 %, R4) | A4 | 0:50 | non |
-| 7 | Tour 5 : positions restreintes et features enrichies | A4 | 0:50 | **R5a/b/c** |
+| 7 | Tour 5 : positions restreintes et features enrichies | A4 | 0:50 | fait |
 | 8 | Performance finale vs baseline (éval) | A5 | 0:40 | **J6** |
 | 9 | Conclusions, limites, suite | — | 0:30 | partiellement |
 
@@ -73,18 +73,14 @@ Total ≈ 6 min 50, soit 3 min de marge.
 - **Message** : la méthode nous a empêchés de soumettre un faux résultat.
 - → *« R4 tient, mais il ne voit que la bougie courante : deux dernières pistes. »*
 
-### 7 · Tour 5 (A4), à compléter avec R5a/b/c
+### 7 · Tour 5 (A4)
 - **Question** : faut-il donner plus d'information à l'agent, ou lui faire prendre moins de risque ?
-- **Grille de lecture** :
-  - R5a vs R4 : apport du short et du levier ;
-  - R5c vs R4 : normalisation sur les données 2022+ ;
-  - R5b vs R5c : information apportée par les nouvelles features.
-- **Règle D21** : ensemble > +5.30 % **et** moyenne leave-one-out > −0.7 %.
-- **Selon les résultats** :
-  - aucun run ne passe → « même avec du contexte, le signal horaire est trop faible » ;
-  - R5b passe → « le manque d'information dans l'état était la cause racine » ;
-  - R5a passe → un gain de gestion du risque, pas de prédiction ;
-  - R5c passe seul → « avec assez de données, la normalisation ne sur-apprend plus ».
+- **Résultats (val)** :
+  - R5a, positions [0, 0.5, 1] : −5.3 % (moyenne LOO −5.8 %). Le gain de R4 passait par le levier ×2 ;
+  - R5c, normalisation seule : train +1 184 %, val −9.9 %. Toujours du sur-apprentissage, même avec 2022+ ;
+  - R5b, + features : train +3 893 %, val −12.0 %. Pas de gain vs R5c.
+- **Règle D21** : aucun run ne passe, **R4 reste l'agent final**.
+- **Message** : plus d'information dans l'état = plus de sur-apprentissage, pas plus de performance.
 - → *« Une seule ouverture du test, avec l'agent retenu par la règle. »*
 
 ### 8 · Performance finale vs baseline (A5), à compléter au J6
@@ -96,9 +92,7 @@ Total ≈ 6 min 50, soit 3 min de marge.
 - **Ce qu'on a appris** : écarts de Q minuscules ↔ drift 70× plus petit que le bruit ; la donnée compte plus que l'algorithme ; la méthode (val + règles a priori).
 - **Limites** : variance entre seeds ; val utilisée environ 15 fois, donc optimiste ; éval de 744 h.
 - **Suite** : features plus riches, plus de seeds, validation glissante (*walk-forward*).
-- La conclusion sur la cause racine dépend de R5.
+- **Cause racine** : le signal horaire est quasi aléatoire ; plus d'information augmente le sur-apprentissage, pas la performance.
 
-## Ce qu'il faudra mettre à jour après R5 et le J6
-- **Slide 6** : si un R5 est adopté, R4 devient une étape intermédiaire.
-- **Slide 8** : nom et config de l'agent final, puis les chiffres de l'éval.
-- **Slide 9** : la conclusion sur la cause racine.
+## Ce qu'il faudra mettre à jour après le J6
+- **Slide 8** : chiffres de l'éval (agent final = R4) et capture du Renderer.
