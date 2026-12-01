@@ -1,6 +1,6 @@
 # Plan de l'oral : 9 slides, script de 7 min (10 min max)
 
-Deck (9 slides) : https://claude.ai/artifact/ANPQoX7M5paMTRXTxj5eju (privé). Slide 7 remplie (R5) ; slide 8 = squelette, champs `[__]` à remplir au J6.
+Deck (9 slides) : https://claude.ai/artifact/ANPQoX7M5paMTRXTxj5eju (privé). Toutes les slides sont remplies (sauf `[Nom]` / `[Date]` du cover).
 
 **Fil rouge** : *« Avec un signal très bruité, le vrai défi n'est pas de trouver un bon score, c'est de distinguer un vrai gain du hasard. »*
 
@@ -15,7 +15,7 @@ Attendus du sujet : **A1** choix de l'algo · **A2** résultats initiaux · **A3
 | 5 | Expériences, tours 1 à 3 | A4 | 0:55 | non |
 | 6 | Ensemble et rigueur (+13.7 → −2.8 %, R4) | A4 | 0:50 | non |
 | 7 | Tour 5 : positions restreintes et features enrichies | A4 | 0:50 | fait |
-| 8 | Performance finale vs baseline (éval) | A5 | 0:40 | **J6** |
+| 8 | Performance finale vs baseline (éval) | A5 | 0:40 | fait |
 | 9 | Conclusions, limites, suite | — | 0:30 | partiellement |
 
 Total ≈ 6 min 50, soit 3 min de marge.
@@ -83,16 +83,16 @@ Total ≈ 6 min 50, soit 3 min de marge.
 - **Message** : plus d'information dans l'état = plus de sur-apprentissage, pas plus de performance.
 - → *« Une seule ouverture du test, avec l'agent retenu par la règle. »*
 
-### 8 · Performance finale vs baseline (A5), à compléter au J6
-- Agent final vs B1 vs B&H vs Flat sur l'éval : rendement, excess return, trades. Capture du Renderer.
-- Lecture avec l'incertitude mesurée sur la val (fourchette leave-one-out).
-- Il faut aussi évaluer B1 sur le test, dans un CSV séparé : c'est du reporting, pas une sélection.
+### 8 · Performance finale vs baseline (A5)
+- Mois très haussier : B&H +21.1 %, Flat 0 %.
+- **R4 +11.0 %** (excess −10.2 %, 9 trades) ; B1 +2.0 % en moyenne des seeds, +13.7 % en ensemble.
+- Courbe : R4 en cash pendant la hausse du 18 au 21/08, puis ×2.
+- Incertitude : R4 sans une seed, de +0.5 % à +20.8 % → écart avec B1 non significatif.
+- **Message** : R4 gagne, sans battre le marché ; l'écart avec B1 reste dans le bruit mesuré.
+- → *« Ce que ça nous apprend. »*
 
 ### 9 · Conclusions, limites, suite
 - **Ce qu'on a appris** : écarts de Q minuscules ↔ drift 70× plus petit que le bruit ; la donnée compte plus que l'algorithme ; la méthode (val + règles a priori).
 - **Limites** : variance entre seeds ; val utilisée environ 15 fois, donc optimiste ; éval de 744 h.
 - **Suite** : plus de seeds, validation glissante (*walk-forward*), régulariser (dropout, réseau plus petit) avant d'enrichir l'état.
 - **Cause racine** : le signal horaire est quasi aléatoire ; plus d'information augmente le sur-apprentissage, pas la performance.
-
-## Ce qu'il faudra mettre à jour après le J6
-- **Slide 8** : chiffres de l'éval (agent final = R4) et capture du Renderer.

@@ -141,3 +141,23 @@ Lecture :
 - Confondant : la val est plus calme que le train (changement de distribution noté dans D21), et le z-score est ajusté sur le train. La normalisation peut donc pénaliser la val en plus du sur-apprentissage.
 
 À dire à l'oral : donner plus de capacité à distinguer les états (normalisation, features) fait exploser l'écart des Q **sur le train**, pas la performance en val. Le facteur limitant n'est pas l'information disponible dans l'état mais le rapport signal/bruit de la cible.
+
+## J6 · ouverture unique du test (17/08 → 17/09/2026)
+
+Agent final = R4 (D20, confirmé par D21) : ensemble des seeds 0 à 4, `model_last`. Livrable : `eval/evaluation_results.csv` (`scripts/evaluate.py`). Comparaisons : `eval/reporting/test_reporting.csv` (`scripts/report_test.py`, reporting seulement, aucune sélection).
+
+| Agent | Rendement (10 éps) | Excess | Trades | Max DD | Positions |
+|---|---|---|---|---|---|
+| **R4 (final)** | **+11.0 % ± 2.0 %** | −10.2 % | 9 | −7.0 % | 47 % cash, 53 % ×2 |
+| B1, moyenne des 3 seeds | +2.0 % (+7.4 / +16.1 / −17.6) | −19.2 % | 44 | — | seeds quasi constantes (0.5, 0.5, short) |
+| B1, ensemble 3 seeds | +13.7 % | −7.4 % | 52 | −5.5 % | 94 % à 0.5 |
+| Buy & Hold | +21.1 % | 0 % | 0 | −7.7 % | 1 |
+| Flat | 0.0 % | −21.1 % | 0 | 0 % | 0 |
+| Random | +8.7 % ± 11.2 % | −12.4 % | 594 | −13.6 % | uniforme |
+
+Incertitude de R4 sur le test : seeds isolées +2.0 / +13.9 / +7.8 / +35.4 / +10.3 % ; ensembles à 4 seeds de +0.5 % à +20.8 % (20 pts d'étendue, comme les 19 pts mesurés en val).
+
+Lecture :
+- Mois très haussier (+21 %) : **aucun agent ne bat le marché**. R4 bat Flat (la barre fixée en val), Random et la moyenne des seeds de B1, mais pas un ensemble de B1.
+- La courbe (`eval/reporting/r4_test.png`) montre que R4 était **en cash pendant la hausse du 18 au 21/08**, qui fait l'essentiel du mois, puis a rattrapé en partie à ×2. Son comportement est cohérent avec la val (beaucoup de cash, levier ponctuel), qui était baissière.
+- L'écart R4 vs B1 (−2.7 pts vs l'ensemble, +9 pts vs la moyenne) est **dans la fourchette d'incertitude** mesurée en val et retrouvée sur le test : non significatif.

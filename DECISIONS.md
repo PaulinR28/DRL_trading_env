@@ -176,3 +176,8 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
   - R5b −12.04 %, moyenne LOO −5.94 %.
   **Aucun run ne passe les deux seuils : R4 reste l'agent final**, comme prévu par la règle.
 - **Lecture** : R5c et R5b sur-apprennent fortement (train +1 184 % et +3 893 % contre +41 % pour R4). Le levier de R4 était utile sur cette val (R5a). Détails dans EXPERIMENTS.md, tour 5.
+
+### D22 · J6 : ouverture unique du test (2026-12-01)
+- **Feu vert** de Paulin, après D21. Agent soumis : R4, sans aucun changement après l'ouverture.
+- **Résultat** : +11.0 % ± 2.0 % (excess −10.2 %) dans un mois à +21 %. B1 : +2.0 % en moyenne des seeds, +13.7 % en ensemble.
+- **Reporting** dans un fichier séparé (`eval/reporting/`) pour ne pas toucher au livrable. Aucune décision n'en découle : le test ne sert plus à rien choisir.
