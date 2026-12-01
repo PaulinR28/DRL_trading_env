@@ -108,10 +108,13 @@ def load_raw(verbose=True, download_start=DOWNLOAD_START):
     return df
 
 
-def add_features(df):
+def add_features(df, extra=False):
     """Causal features: all rolling windows use only present/past candles.
 
     Env convention: every column whose name contains "feature" is part of the observation.
+    extra=True adds context the notebook features lack (they only describe the current candle):
+    multi-horizon log-returns (momentum / mean reversion), realized volatility (regime),
+    hour of day as sin/cos (intraday seasonality, continuous across midnight).
     """
     df = df.copy()
     df["feature_close"] = df["close"].pct_change()
@@ -119,10 +122,18 @@ def add_features(df):
     df["feature_high"] = df["high"] / df["close"]
     df["feature_low"] = df["low"] / df["close"]
     df["feature_volume"] = df["volume"] / df["volume"].rolling(7 * 24).max()
+    if extra:
+        log_close = np.log(df["close"])
+        for h in (6, 24, 168):  # 168h = the 7-day download warm-up, so no row is lost
+            df[f"feature_ret_{h}h"] = log_close - log_close.shift(h)
+        df["feature_vol_24h"] = log_close.diff().rolling(24).std()
+        hour = df.index.hour
+        df["feature_hour_sin"] = np.sin(2 * np.pi * hour / 24)
+        df["feature_hour_cos"] = np.cos(2 * np.pi * hour / 24)
     return df.replace([np.inf, -np.inf], np.nan).dropna()
 
 
-def load_splits(verbose=True, train_start=None):
+def load_splits(verbose=True, train_start=None, extra_features=False):
     """Return {"train", "val", "train_full", "eval"} DataFrames with features.
 
     train_start: optional earlier start of the training range (default: notebook's TRAIN_START,
@@ -135,7 +146,7 @@ def load_splits(verbose=True, train_start=None):
     """
     train_start = TRAIN_START if train_start is None else pd.Timestamp(train_start, tz="UTC")
     assert train_start <= TRAIN_START, "training range can only be extended backwards"
-    df = add_features(load_raw(verbose, download_start=train_start - pd.Timedelta(days=7)))
+    df = add_features(load_raw(verbose, download_start=train_start - pd.Timedelta(days=7)), extra=extra_features)
     bounds = {
         "train": (train_start, VAL_START),
         "val": (VAL_START, EVAL_START),
@@ -159,9 +170,10 @@ def prepare_splits(feature_cfg=None, verbose=False, train_start=None):
       drop      : list of feature columns to remove (e.g. the redundant "feature_open")
       normalize : z-score every feature column, with mean/std fitted on `fit_on` ONLY
       fit_on    : "train" for experiments, "train_full" for the final model (never "val"/"eval")
+      extra     : add the enriched context features (see add_features)
     """
-    splits = load_splits(verbose, train_start)
     cfg = feature_cfg or {}
+    splits = load_splits(verbose, train_start, extra_features=cfg.get("extra", False))
     drop = cfg.get("drop", [])
     splits = {k: v.drop(columns=drop) for k, v in splits.items()}
     if cfg.get("normalize"):

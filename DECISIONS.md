@@ -154,3 +154,19 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
   - les ensembles leave-one-out à 4 seeds vont de −9.4 % à +9.7 % (moyenne −0.7 %, contre −5.7 % pour R3c) ;
   - l'écart relatif des Q est inchangé (les Q sont multipliés par environ 100, comme la reward).
   - Gain réel mais fragile, voir EXPERIMENTS.md, tour 4.
+
+### D21 · Tour 5 : positions restreintes et features enrichies (Choix 7, 2026-12-01)
+- **Base** : R4 (agent adopté). Chaque run change une seule chose par rapport à R4. 5 seeds, même script de contrôle.
+- **R5a** : positions `[0, 0.5, 1]`, sans short ni levier, qui amplifient les pertes. Écarté : `[0, 1]` (aucune nuance), `[-1, 0, 1]` (risque de reproduire le biais short de P0).
+- **R5b** : features enrichies **et** z-score ajusté sur le train. Les features causales ajoutées :
+  - `ret_6h/24h/168h` : rendements log multi-horizons (momentum ou retour à la moyenne) ;
+  - `vol_24h` : volatilité réalisée sur 24 h (régime de marché) ;
+  - `hour_sin/cos` : heure du jour (saisonnalité intrajournalière).
+  L'observation passe de 7 à 13 dimensions. **Motivation** : les features du notebook ne décrivent que la bougie courante. Le manque d'information dans l'état est la cause racine probable des écarts de Q minuscules.
+- **R5c (témoin)** : z-score seul, sans nouvelles features. Les échelles hétérogènes (≈ 0.005 contre ≈ 1) imposent de normaliser les nouvelles features ; R5c permet de séparer l'effet des features (R5b vs R5c) de celui de la normalisation (R5c vs R4). La normalisation n'a jamais été testée sur DDQN avec les données 2022+ (rejetée sur 1 an à cause du sur-apprentissage, D15).
+- **Constat avant entraînement** : la val est plus calme que le train (`vol_24h` moyenne à −0.5σ, écarts-types des features normalisées ≈ 0.7). C'est un changement de distribution entre train et val.
+- **Règle d'adoption fixée AVANT les résultats**, avec le même script que pour D20 :
+  1. l'ensemble de 5 seeds dépasse **+5.30 %** en val (10 épisodes) ;
+  2. **et** la moyenne des 5 ensembles leave-one-out à 4 seeds dépasse celle de R4 (**−0.7 %**).
+  Si plusieurs runs passent, on garde la meilleure moyenne leave-one-out. Si aucun ne passe, R4 reste l'agent final.
+- **Pas de tour de combinaison** (R5a + R5b) : faute de temps avant le rendu.
