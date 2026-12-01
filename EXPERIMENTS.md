@@ -120,3 +120,24 @@ Lecture :
 - Le seul effet observable est que les politiques sont moins constantes. Sa cause n'est pas isolée : ce peut être l'interaction avec la dynamique d'Adam ou un simple effet de variance.
 
 À dire à l'oral : la règle a été appliquée telle qu'elle avait été écrite, et la limite principale du projet est la variance entre seeds.
+
+## Tour 5 · R5a / R5c / R5b vs R4 (D21), sur la val uniquement
+
+Même script de contrôle que pour D20 (`model_last`, ensemble par moyenne des Q, 10 épisodes, `set_seed(0)`).
+
+| Run | Changement vs R4 | Ensemble 5 seeds (val) | Moyenne LOO (étendue) | Seeds non constantes | Écart-type des Q | Train, 10 derniers éps | Trades (ensemble) |
+|---|---|---|---|---|---|---|---|
+| **R4** | — | **+5.30 %** | **−0.7 %** (−9.4 → +9.7) | 4/5 | 0.014 à 0.058 | +41 % | 16 |
+| R5a | positions `[0, 0.5, 1]` | −5.28 % (excess −1.0 %) | −5.75 % (−9.1 → −2.8) | 3/5 | 0.006 à 0.018 | +35 % | 53 |
+| R5c | z-score seul | −9.86 % (DD −24.5 %) | −10.82 % (−19.3 → +3.1) | 5/5 | 0.057 à 0.067 | **+1 184 %** | 336 |
+| R5b | z-score + 6 features | −12.04 % | −5.94 % (−15.9 → +2.0) | 5/5 | 0.28 à 0.41 | **+3 893 %** | 365 |
+
+**Règle D21 → aucun run ne passe : R4 reste l'agent final.**
+
+Lecture :
+- **R5a** : sans short ni levier, l'ensemble reste à 84 % en cash et perd quand même 5.3 %. Le gain de R4 passait par ses 18 % en ×2 : retirer le levier retire aussi la seule exposition qui rapportait sur cette val. L'écart des Q reste du même ordre que R4, donc pas plus de conviction.
+- **R5c** : avec 4.5 ans de données, la normalisation sur-apprend toujours (train +1 184 %, val −9.9 %), comme D15 sur 1 an. Les Q s'écartent davantage (≈ 0.06), mais c'est de la mémorisation du train, pas du signal.
+- **R5b vs R5c** : les nouvelles features amplifient le sur-apprentissage (train +3 893 %, Q mean 5.2, écart des Q ≈ 0.35) sans gain en val. L'ensemble est pire (−12.0 % vs −9.9 %), la moyenne LOO meilleure (−5.9 % vs −10.8 %) : la différence est dans le bruit. **Aucune preuve que l'information ajoutée aide.**
+- Confondant : la val est plus calme que le train (changement de distribution noté dans D21), et le z-score est ajusté sur le train. La normalisation peut donc pénaliser la val en plus du sur-apprentissage.
+
+À dire à l'oral : donner plus de capacité à distinguer les états (normalisation, features) fait exploser l'écart des Q **sur le train**, pas la performance en val. Le facteur limitant n'est pas l'information disponible dans l'état mais le rapport signal/bruit de la cible.

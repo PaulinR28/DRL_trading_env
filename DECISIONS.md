@@ -170,3 +170,9 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
   2. **et** la moyenne des 5 ensembles leave-one-out à 4 seeds dépasse celle de R4 (**−0.7 %**).
   Si plusieurs runs passent, on garde la meilleure moyenne leave-one-out. Si aucun ne passe, R4 reste l'agent final.
 - **Pas de tour de combinaison** (R5a + R5b) : faute de temps avant le rendu.
+- **Résultat (val)** :
+  - R5a −5.28 %, moyenne LOO −5.75 % ;
+  - R5c −9.86 %, moyenne LOO −10.82 % ;
+  - R5b −12.04 %, moyenne LOO −5.94 %.
+  **Aucun run ne passe les deux seuils : R4 reste l'agent final**, comme prévu par la règle.
+- **Lecture** : R5c et R5b sur-apprennent fortement (train +1 184 % et +3 893 % contre +41 % pour R4). Le levier de R4 était utile sur cette val (R5a). Détails dans EXPERIMENTS.md, tour 5.
