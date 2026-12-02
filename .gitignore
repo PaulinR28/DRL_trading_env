@@ -9,6 +9,13 @@ __pycache__/
 # Course material (not part of the deliverable)
 RL_TDs/
 RL_Lectures/
+Project_Instruction_New_Class.ipynb
+
+# Personal oral preparation (kept locally, not published)
+ORAL_SCRIPT.*
+ORAL_GUIDE.*
+PRESENTATION.md
+slides/
 
 # Generated artefacts (data cache, training runs, renderer logs)
 data/
