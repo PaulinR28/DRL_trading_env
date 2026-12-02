@@ -66,14 +66,19 @@ score("Random", RandomAgent(env.action_space), evb, posb)
 df = pd.DataFrame(rows); df.to_csv(OUT / "test_reporting.csv", index=False); (OUT / "tmp.csv").unlink()
 
 # Figure: price + R4 position, equity R4 vs B&H
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 6.5), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
+# Sized for the deck (7x4 in, large fonts): shown ~770 px wide on the slide
+import matplotlib.dates as mdates
+plt.rcParams.update({"font.size": 14, "font.family": "sans-serif"})
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 4), sharex=True, gridspec_kw={"height_ratios": [2, 1]}, facecolor="#F7F6F1")
 d = pd.to_datetime(h_r4["date"])
-ax1.plot(d, h_r4["portfolio_valuation"] / h_r4["portfolio_valuation"].iloc[0], color="#426559", lw=2, label="R4 (agent final)")
+ax1.plot(d, h_r4["portfolio_valuation"] / h_r4["portfolio_valuation"].iloc[0], color="#426559", lw=2, label="R4 (final agent)")
 ax1.plot(d, h_r4["close"] / h_r4["close"].iloc[0], color="#989FA6", lw=1.5, label="BTC (Buy & Hold)")
-ax1.set_ylabel("Valeur (base 1)"); ax1.legend(frameon=False, loc="upper left"); ax1.grid(alpha=.25)
-ax2.step(d, h_r4["position"].astype(float), where="post", color="#95B559", lw=1.5)
-ax2.set_yticks(pos); ax2.set_ylabel("Position"); ax2.grid(alpha=.25)
+ax1.set_ylabel("Value (base 1)"); ax1.legend(frameon=False, loc="lower right", fontsize=13); ax1.grid(alpha=.25)
+ax2.step(d, h_r4["position"].astype(float), where="post", color="#95B559", lw=2)
+ax2.set_yticks([0, 1, 2]); ax2.set_ylabel("Position"); ax2.grid(alpha=.25)
+ax2.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO))
+ax2.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
 for ax in (ax1, ax2):
-    ax.spines[["top", "right"]].set_visible(False)
-fig.tight_layout(); fig.savefig(OUT / "r4_test.png", dpi=160)
+    ax.spines[["top", "right"]].set_visible(False); ax.set_facecolor("#F7F6F1")
+fig.tight_layout(); fig.savefig(OUT / "r4_test.png", dpi=220)
 print("saved")
