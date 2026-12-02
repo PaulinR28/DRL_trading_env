@@ -181,3 +181,9 @@ Chaque expérience modifie **une seule variable** par rapport à la baseline DQN
 - **Feu vert** de Paulin, après D21. Agent soumis : R4, sans aucun changement après l'ouverture.
 - **Résultat** : +11.0 % ± 2.0 % (excess −10.2 %) dans un mois à +21 %. B1 : +2.0 % en moyenne des seeds, +13.7 % en ensemble.
 - **Reporting** dans un fichier séparé (`eval/reporting/`) pour ne pas toucher au livrable. Aucune décision n'en découle : le test ne sert plus à rien choisir.
+
+### D23 · Argument « donnée » de l'oral : prévisibilité plutôt que drift/σ (2026-12-03)
+- **Constat** (remarque de Paulin) : « drift 70× plus petit que le bruit » compare la moyenne inconditionnelle à l'écart-type. Ça dit seulement qu'acheter et garder ne rapporte rien à l'heure. L'agent, lui, vise les mouvements heure par heure, qui sont grands : l'argument ne dit rien sur sa capacité à les exploiter. De plus, −0.007 %/h ne vaut que pour le train d'un an (+0.0009 %/h sur la plage 2022+ de R4).
+- **Choix** : mesurer ce qui compte pour l'agent, la prévisibilité du prochain rendement à partir de l'état (R² et taux de bon signe d'un modèle linéaire ajusté sur le train, testé sur la val). Résultat : R² val 0.6 %, bon signe 50.2 %.
+- **Alternatives** : garder le 70× (attaquable par le jury) ; tester un modèle non linéaire (plus long, et un réseau qui sur-apprend est déjà ce que montrent R5b/R5c).
+- **Portée** : reformulation de l'explication uniquement. Aucune expérience, règle de sélection ni résultat ne change. La Q réaliste devient « ≤ 0 » (aucun gain prévisible ; cash = 0, long ≈ −0.008 sur le train de B1) au lieu de « ≈ −0.007 » : la conclusion de surestimation (+0.04) est inchangée.

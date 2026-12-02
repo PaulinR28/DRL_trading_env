@@ -14,6 +14,7 @@ Décisions argumentées : voir [DECISIONS.md](DECISIONS.md).
 - Train = marché fortement baissier (−44 %), val ≈ plat (−4.3 %) → risque de politique biaisée short (non-stationnarité).
 - `feature_open` ≈ 1/(1+`feature_close`) (corr −1.00) : feature redondante.
 - Random : turnover 1 652× → ≈ 16.5 % de frais sur la val, les frais dominent.
+- **Prévisibilité du rendement horaire (2026-12-03, `scripts/predictability.py`, train et val seulement)** : les mouvements sont grands (médiane |r| 0.20 % train, 0.16 % val ; 97 % des heures > frais 0.01 %), mais leur sens est quasi imprévisible depuis les 5 features. Modèle linéaire ajusté sur le train : R² 0.13 % (train), **0.60 % (val, hors échantillon)**, bon signe **50.2 %** en val ; autocorrélation lag-1 +0.006 (train) / −0.05 (val). Avec le train 2022+ : R² val 0.71 %, bon signe 51.5 %. Drift : −0.0079 %/h (train 1 an), +0.0009 %/h (train 2022+), −0.0030 %/h (val). Remplace l'argument « drift 70× plus petit que σ » (voir D23).
 
 ## B1 · Diagnostic DQN baseline (runs/baseline_dqn/analysis)
 - Val par épisode très bruitée : moyenne −9.4 % ± 14.6 % (seed 0) ; meilleurs épisodes = 73, 48, 51 → le `model_best` est un pic chanceux (biais de sélection).
